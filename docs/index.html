@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homekeeper：新增項目</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #fff);
+    --fg: var(--tg-theme-text-color, #222);
+    --hint: var(--tg-theme-hint-color, #888);
+    --btn: var(--tg-theme-button-color, #2481cc);
+    --btn-fg: var(--tg-theme-button-text-color, #fff);
+    --field: var(--tg-theme-secondary-bg-color, #f2f2f2);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Noto Sans TC", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input { width: 100%; padding: 10px 12px; font: inherit; color: var(--fg);
+          background: var(--field); border: 1px solid transparent; border-radius: 8px; }
+  input:focus { outline: 2px solid var(--btn); }
+  .hint { color: var(--hint); font-size: 14px; margin-top: 4px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .presets button { padding: 6px 12px; font: inherit; font-size: 14px; color: var(--fg);
+                    background: var(--field); border: 0; border-radius: 16px; cursor: pointer; }
+  #error { color: #d33; min-height: 1.5em; margin-top: 16px; }
+  #submit { width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-weight: 600;
+            color: var(--btn-fg); background: var(--btn); border: 0; border-radius: 8px; }
+  .tg #submit { display: none; } /* Inside Telegram the native MainButton is used. */
+</style>
+</head>
+<body>
+<h1>新增追蹤項目</h1>
+<form id="form" novalidate>
+  <label for="name">名稱</label>
+  <input id="name" maxlength="50" placeholder="例如：廚房濾水器 第一道濾芯" required>
+
+  <label for="interval">更換週期（天）</label>
+  <input id="interval" type="number" inputmode="numeric" min="1" max="3650" required>
+  <div class="presets" id="presets">
+    <button type="button" data-days="90">3 個月</button>
+    <button type="button" data-days="180">半年</button>
+    <button type="button" data-days="365">1 年</button>
+    <button type="button" data-days="730">2 年</button>
+  </div>
+
+  <label for="last">上次更換日期</label>
+  <input id="last" type="date" required>
+  <div class="hint">剛換好就保留今天的日期</div>
+
+  <div id="error" role="alert"></div>
+  <button id="submit" type="submit">新增</button>
+</form>
+
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  // Not initData: it can be empty when opened from a reply-keyboard button,
+  // which is the only launch mode where sendData works.
+  const inTelegram = !!(tg && tg.platform && tg.platform !== "unknown");
+  const $ = (id) => document.getElementById(id);
+
+  function localToday() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  $("last").value = localToday();
+  $("last").max = localToday();
+
+  $("presets").addEventListener("click", (e) => {
+    const days = e.target.dataset && e.target.dataset.days;
+    if (days) $("interval").value = days;
+  });
+
+  // Client-side checks mirror the server; the bot re-validates everything.
+  function collect() {
+    const name = $("name").value.trim();
+    const interval = Number($("interval").value);
+    const last = $("last").value;
+    if (!name) return { error: "請填寫名稱" };
+    if (!Number.isInteger(interval) || interval < 1 || interval > 3650)
+      return { error: "更換週期需介於 1 到 3650 天" };
+    if (!last) return { error: "請選擇上次更換日期" };
+    if (last > localToday()) return { error: "上次更換日期不能是未來" };
+    return { data: { name, interval_days: interval, last_replaced: last } };
+  }
+
+  function submit() {
+    const { error, data } = collect();
+    $("error").textContent = error || "";
+    if (error) return;
+    if (inTelegram) {
+      tg.sendData(JSON.stringify(data)); // Closes the Mini App.
+    } else {
+      $("error").textContent = "請從 Telegram bot 的「新增項目」按鈕開啟此頁。";
+    }
+  }
+
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+
+  if (inTelegram) {
+    document.documentElement.classList.add("tg");
+    tg.ready();
+    tg.expand();
+    tg.MainButton.setText("新增");
+    tg.MainButton.show();
+    tg.MainButton.onClick(submit);
+  }
+</script>
+</body>
+</html>
