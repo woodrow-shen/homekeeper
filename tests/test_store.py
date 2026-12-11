@@ -38,7 +38,8 @@ def test_all_items_spans_chats(store):
 def test_mark_replaced_resets_cycle(store):
     item = store.add_item(100, NEW)
     store.mark_notified(item.id, date(2026, 12, 10))
-    updated = store.mark_replaced(item.id, 100, date(2026, 12, 11))
+    assert store.mark_replaced(item.id, 100, date(2026, 12, 11)) is not None
+    updated = store.list_items(100)[0]
     assert updated.last_replaced == date(2026, 12, 11)
     assert updated.last_notified is None
 
