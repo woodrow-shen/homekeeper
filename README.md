@@ -28,6 +28,8 @@
 uv run --env-file .env homekeeper
 ```
 
+長期執行時改用 systemd user service：在 Claude Code 中輸入 `/service`（可加參數 `start|stop|restart|status|logs`），會自動安裝並啟動 `homekeeper.service`。開機自動啟動需要 `loginctl enable-linger $USER`。
+
 ## 指令
 
 - `/start`：顯示「新增項目」按鈕
