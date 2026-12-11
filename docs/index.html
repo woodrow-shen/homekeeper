@@ -26,6 +26,7 @@
   .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .presets button { padding: 6px 12px; font: inherit; font-size: 14px; color: var(--fg);
                     background: var(--field); border: 0; border-radius: 16px; cursor: pointer; }
+  a { color: var(--btn); }
   #error { color: #d33; min-height: 1.5em; margin-top: 16px; }
   #submit { width: 100%; margin-top: 8px; padding: 12px; font: inherit; font-weight: 600;
             color: var(--btn-fg); background: var(--btn); border: 0; border-radius: 8px; }
@@ -34,7 +35,11 @@
 </head>
 <body>
 <h1>新增追蹤項目</h1>
-<form id="form" novalidate>
+<p id="outside">此頁面是 homekeeper bot 的表單，只能在 Telegram 內開啟。<br>
+請到 <a href="https://t.me/woodrow_homekeeper_bot">@woodrow_homekeeper_bot</a>，按下方的「新增項目」按鈕。</p>
+<!-- Hidden by default: outside Telegram there is no way to deliver the data,
+     so the form is only revealed once the Telegram WebApp is detected. -->
+<form id="form" novalidate hidden>
   <label for="name">名稱</label>
   <input id="name" maxlength="50" placeholder="例如：廚房濾水器 第一道濾芯" required>
 
@@ -92,17 +97,15 @@
     const { error, data } = collect();
     $("error").textContent = error || "";
     if (error) return;
-    if (inTelegram) {
-      tg.sendData(JSON.stringify(data)); // Closes the Mini App.
-    } else {
-      $("error").textContent = "請從 Telegram bot 的「新增項目」按鈕開啟此頁。";
-    }
+    tg.sendData(JSON.stringify(data)); // Closes the Mini App.
   }
 
   $("form").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
 
   if (inTelegram) {
     document.documentElement.classList.add("tg");
+    $("outside").hidden = true;
+    $("form").hidden = false;
     tg.ready();
     tg.expand();
     tg.MainButton.setText("新增");
